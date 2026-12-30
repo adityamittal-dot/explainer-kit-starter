@@ -1,0 +1,180 @@
+{
+  "format": "short",
+  "title": "Why Your Money Grows Slowly, Then All at Once",
+  "music_mood": "focus",
+  "hook_text": "$1,000. Zero effort. 40 years.",
+  "description": "Compound interest with real numbers: $1,000 at 7% a year, with nothing added, for 40 years. The 7% is an example, not a promise.",
+  "tags": [
+    "compound interest",
+    "personal finance",
+    "investing basics",
+    "money explained"
+  ],
+  "hashtags": [
+    "#money",
+    "#investing"
+  ],
+  "comment": "At what age would you start?",
+  "sources": [
+    "https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator"
+  ],
+  "scenes": {
+    "grow": {
+      "kind": "chart",
+      "columns": [
+        "year",
+        "balance"
+      ]
+    },
+    "why": {
+      "kind": "steps",
+      "title": "Why it speeds up"
+    },
+    "end": {
+      "kind": "title",
+      "text": "Time does the work",
+      "sub": "not the amount"
+    }
+  },
+  "lines": [
+    {
+      "text": "Put 1,000 dollars away once, and never touch it again.",
+      "scene": "grow",
+      "do": [
+        "title: One *deposit* @word=Put",
+        "row: 0 | $1,000 @word=dollars",
+        "badge: 7% a year @word=never"
+      ],
+      "delivery": "punch",
+      "sfx": [
+        "pop@0.5"
+      ]
+    },
+    {
+      "text": "At seven percent a year, ten years nearly doubles it.",
+      "scene": "grow",
+      "do": [
+        "focus: all @word=At",
+        "row: 10 | $1,967 @word=ten",
+        "highlight: row2 @word=doubles"
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "tick@1.4"
+      ]
+    },
+    {
+      "text": "That feels slow. Easy to quit watching here.",
+      "scene": "grow",
+      "do": [
+        "label: +$967 in ten years @word=slow.",
+        "badge: boring part @word=quit"
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "But at twenty years, it's 3,870.",
+      "scene": "grow",
+      "do": [
+        "row: 20 | $3,870 @word=twenty",
+        "highlight: row3 @word=3,870.",
+        "label: +$1,903 in ten years @word=3,870."
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "tick@0.8"
+      ]
+    },
+    {
+      "text": "At thirty, it's 7,612.",
+      "scene": "grow",
+      "do": [
+        "row: 30 | $7,612 @word=thirty,",
+        "highlight: row4 @word=7,612.",
+        "label: +$3,742 in ten years @word=7,612.",
+        "badge: speeding up @word=7,612."
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "tick@0.4"
+      ]
+    },
+    {
+      "text": "And at forty, almost fifteen thousand.",
+      "scene": "grow",
+      "do": [
+        "row: 40 | $14,974 @word=forty,",
+        "highlight: row5 @word=fifteen",
+        "label: +$7,362 in ten years @word=thousand."
+      ],
+      "delivery": "reveal",
+      "sfx": [
+        "ding@0.6"
+      ]
+    },
+    {
+      "text": "Same money, same rate. So what changed?",
+      "scene": "why",
+      "do": [
+        "title: Same *rate* @word=Same",
+        "badge: still 7% @word=rate."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "In year one, you earn interest on 1,000 dollars.",
+      "scene": "why",
+      "do": [
+        "step: Year 1: 7% of $1,000 = $70 @word=one,",
+        "label: seventy dollars @word=interest"
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "pop@0.5"
+      ]
+    },
+    {
+      "text": "In year forty, you earn it on nearly fourteen thousand.",
+      "scene": "why",
+      "do": [
+        "step: Year 40: 7% of $13,995 = $980 @word=forty,",
+        "label: fourteen times more @word=fourteen"
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "pop@0.6"
+      ]
+    },
+    {
+      "text": "Your interest is earning its own interest.",
+      "scene": "why",
+      "do": [
+        "step: Interest earns interest @word=interest",
+        "mark: interest color=amber @word=earning"
+      ],
+      "delivery": "normal",
+      "sfx": [
+        "pop@0.4"
+      ]
+    },
+    {
+      "text": "So the last ten years paid more than the first thirty.",
+      "scene": "why",
+      "do": [
+        "badge: last 10 > first 30 @word=ten",
+        "focus: all @word=paid",
+        "label: $7,362 vs $6,612 @word=thirty."
+      ],
+      "delivery": "normal"
+    },
+    {
+      "text": "Starting early can beat starting big.",
+      "scene": "end",
+      "do": [
+        "badge: start early @word=early"
+      ],
+      "delivery": "reveal",
+      "sfx": "ding"
+    }
+  ]
+}

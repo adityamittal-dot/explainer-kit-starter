@@ -1,0 +1,22 @@
+{
+  "name": "YOUR CHANNEL",
+  "theme": "midnight",
+  "voice": "af_heart",
+  "speed": { "short": 1.15, "long": 1.1 },
+  "pause_scale": { "short": 0.5, "long": 0.8 },
+  "music": true,
+  "description_footer": "",
+  "publish": {
+    "mode": "private",
+    "category": "27",
+    "altered_or_synthetic": false,
+    "short_slots_utc": ["13:30"],
+    "long_slots_utc": ["14:30"],
+    "min_lead_hours": 3
+  },
+  "limits": {
+    "short": { "min_words": 60, "max_words": 260 },
+    "long": { "min_words": 500, "max_words": 2600 }
+  },
+  "banned_phrases": ["let's dive in", "buckle up", "in this video", "without further ado", "smash that like", "delve", "game-changer", "it's important to note", "in conclusion"]
+}

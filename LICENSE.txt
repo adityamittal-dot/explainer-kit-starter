@@ -1,0 +1,21 @@
+Explainer Kit Starter licence (free edition)
+
+You may:
+- use the Starter for free, as many times as you like
+- make videos with it for yourself or for clients, and earn money from them
+- change any file for your own use, and fork this repository on GitHub
+
+You may not:
+- sell the Starter or its files, changed or not
+- offer it as a paid online service
+
+Please keep the small "MADE WITH EXPLAINER KIT" mark on videos made with the Starter. The full kit shows your own
+channel name instead. The Starter comes as it is, without a warranty.
+
+Software the kit installs has its own licence:
+- Remotion (the animation engine) is free for individuals, for organizations of up to 3 people and for non-profits.
+  Larger organizations need a Remotion company licence: https://www.remotion.dev/docs/license
+- Kokoro (the voice): Apache-2.0
+- Shiki (code colours): MIT. React: MIT. FFmpeg: LGPL/GPL. eSpeak NG: GPL-3.0
+- Fonts: JetBrains Mono and Inter, SIL Open Font License
+- Default music: Kevin MacLeod (incompetech.com), CC BY 4.0. Free with credit; the kit writes the credit for you.

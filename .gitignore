@@ -1,0 +1,7 @@
+node_modules/
+output/
+__pycache__/
+.venv/
+music/library/
+render/src/active.json
+.DS_Store

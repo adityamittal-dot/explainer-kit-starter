@@ -1,0 +1,152 @@
+"""Music beds under the narration.
+
+The five default tracks are by Kevin MacLeod (incompetech.com), CC BY 4.0: free to use, also in monetized videos, if
+you credit him. The kit adds the credit to every description it writes, so keep it there. The files are not in the
+kit: `python kit.py music` downloads them from his site. Put your own licensed MP3s in music/<mood>/ and they join in.
+"""
+import glob
+import os
+import random
+import re
+import subprocess
+import sys
+from urllib.parse import quote
+
+
+BASE = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
+CREDIT = ('"{title}" Kevin MacLeod (incompetech.com)\n'
+          "Licensed under Creative Commons: By Attribution 4.0 License\n"
+          "http://creativecommons.org/licenses/by/4.0/")
+
+# file (same name on the server), title, moods
+# moods: focus (default explainer), drive (comparisons/speed), tension (bugs, outages, security).
+TRACKS = [
+    ("Ambiment.mp3", "Ambiment", ["focus"]),
+    ("Floating Cities.mp3", "Floating Cities", ["focus", "drive"]),
+    ("Late Night Radio.mp3", "Late Night Radio", ["focus"]),
+    ("Crypto.mp3", "Crypto", ["drive", "tension"]),
+    ("Ossuary 1 - A Beginning.mp3", "Ossuary 1 - A Beginning", ["tension"]),
+]
+MOODS = ["focus", "drive", "tension"]
+REPO_DIR = os.path.abspath(os.path.dirname(__file__))
+LIB = os.path.join(REPO_DIR, "music", "library")
+# dB under the narration. Tech explainers usually sit 14-22 dB below speech.
+BED_BELOW_VOICE = {"short": 15.0, "long": 20.0}
+
+
+def fetch(mood=None):
+    """Download missing tracks (all, or one mood) into music/library/. A track that fails is skipped."""
+    os.makedirs(LIB, exist_ok=True)
+    for name, _, moods in TRACKS:
+        if mood and mood not in moods:
+            continue
+        dest = os.path.join(LIB, name)
+        if os.path.exists(dest) and os.path.getsize(dest) > 100_000:
+            continue
+        part = dest + ".part"                    # the server is slow (Ambiment is 55 MB): resume, never keep a cut file
+        ok = False
+        for _ in range(4):
+            p = subprocess.run(["curl", "-fsSL", "-C", "-", "--max-time", "600", "-o", part, BASE + quote(name)],
+                               stderr=subprocess.PIPE)
+            if p.returncode == 0:
+                ok = True
+                break
+            print(f"  music: {name}: {p.stderr.decode(errors='replace').strip()}")
+        if ok and os.path.getsize(part) > 100_000:
+            os.replace(part, dest)
+            print(f"  music: {name} ({os.path.getsize(dest) // 1_000_000} MB)")
+    have = [n for n, *_ in TRACKS if os.path.exists(os.path.join(LIB, n))]
+    if not mood:
+        print(f"music library: {len(have)}/{len(TRACKS)} tracks")
+    return have
+
+
+def candidates(mood):
+    """Library tracks tagged with the mood, plus any MP3 dropped into music/<mood>/."""
+    out = [os.path.join(LIB, n) for n, _, moods in TRACKS
+           if mood in moods and os.path.exists(os.path.join(LIB, n))]
+    out += glob.glob(os.path.join(REPO_DIR, "music", mood, "*.mp3"))
+    if not out:   # unknown or empty mood: any track beats a synthesized pad
+        out = [os.path.join(LIB, n) for n, *_ in TRACKS if os.path.exists(os.path.join(LIB, n))]
+        out += glob.glob(os.path.join(REPO_DIR, "music", "*", "*.mp3"))
+    return sorted(set(out))
+
+
+def credit(paths):
+    titles = {n: t for n, t, _ in TRACKS}
+    names = dict.fromkeys(os.path.basename(p) for p in paths)   # a looped track is credited once
+    lines = [CREDIT.format(title=titles[n]) for n in names if n in titles]
+    return ("Music: " + "\n".join(lines)) if lines else ""
+
+
+def _ff(cmd):
+    p = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", *cmd], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if p.returncode:
+        raise RuntimeError("ffmpeg failed:\n" + p.stderr.decode(errors="replace")[-1500:])
+    return p
+
+
+def loudness(path):
+    """Integrated loudness (LUFS) via ffmpeg's ebur128."""
+    err = _ff(["-i", path, "-af", "ebur128", "-f", "null", "-"]).stderr.decode(errors="replace")
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)
+    return float(m[-1]) if m else -23.0
+
+
+def _energetic_start(path, seconds, rng):
+    """Start offset of the loudest stretch of the track (orchestral tracks open quietly; a Short has no time to wait)."""
+    import numpy as np
+    raw = _ff(["-i", path, "-ac", "1", "-ar", "4000", "-f", "s16le", "-"]).stdout
+    x = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+    total = len(x) / 4000.0
+    if total <= seconds + 4:
+        return 0.0
+    env = np.sqrt(np.convolve(x ** 2, np.ones(4000) / 4000, mode="valid")[::4000])   # 1 s RMS
+    win = int(min(seconds, 45))
+    score = np.convolve(env, np.ones(win), mode="valid")
+    top = np.argsort(score)[::-1][:5]               # a little variety between videos on the same track
+    start = float(rng.choice(top))
+    return max(0.0, min(start, total - seconds - 1))
+
+
+def bed(mood, work, seconds, narration, fmt, seed=0, rotation=None):
+    """Write work/music_bed.wav: leveled, faded music that covers `seconds`. Returns (path, [tracks used]) or (None, [])."""
+    rng = random.Random(seed)
+    pool = candidates(mood)
+    if not pool:
+        return None, []
+    k = (rotation if rotation is not None else seed) % len(pool)   # by date: neighbouring videos start on different tracks
+    pool = pool[k:] + pool[:k]
+    out = os.path.join(work, "music_bed.wav")
+    target = loudness(narration) - BED_BELOW_VOICE.get(fmt, 10.0)
+    used, inputs, filters, t = [], [], [], 0.0
+    need = seconds + 2.0
+    xfade = 4.0
+    while t < need and len(used) < 12:
+        track = pool[len(used) % len(pool)]
+        dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                             "-of", "default=nw=1:nk=1", track]).decode().strip())
+        if not used:
+            start = _energetic_start(track, need, rng)
+            take = min(dur - start, need)
+            t = take
+        else:                                     # next track crossfades in over the last 4 s of the previous one
+            start = 0.0
+            take = min(dur, need - t + xfade)
+            if take <= xfade + 0.5:
+                break
+            t += take - xfade
+        i = len(used)
+        inputs += ["-ss", f"{start:.2f}", "-t", f"{take:.2f}", "-i", track]
+        filters.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[t{i}]")
+        used.append(track)
+    chain = "[t0]"
+    for i in range(1, len(used)):
+        filters.append(f"{chain}[t{i}]acrossfade=d=4:c1=tri:c2=tri[x{i}]")
+        chain = f"[x{i}]"
+    fade_out = max(0.0, seconds - 2.0)
+    filters.append(f"{chain}atrim=0:{seconds:.3f},loudnorm=I={target:.1f}:TP=-3:LRA=11,"
+                   f"afade=t=in:d=0.6,afade=t=out:st={fade_out:.2f}:d=2.0,aresample=48000[bed]")
+    _ff(["-y", *inputs, "-filter_complex", ";".join(filters), "-map", "[bed]", "-ac", "2", out])
+    return out, used
+

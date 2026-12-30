@@ -1,0 +1,17 @@
+{
+  "bg0": "#070B18",
+  "bg1": "#121B3A",
+  "accent": "#22D3EE",
+  "accent2": "#3B82F6",
+  "accent3": "#8B5CF6",
+  "highlight": "#FBBF24",
+  "ink": "#E6EDF7",
+  "mute": "#8A97B4",
+  "surface": "#0E1630",
+  "surfaceAlt": "#111C3B",
+  "border": "#2B3A66",
+  "line": "#1C274A",
+  "panel": "#0A1024",
+  "panelTop": "#0D152E",
+  "error": "#EF4444"
+}

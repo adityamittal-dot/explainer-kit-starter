@@ -1,0 +1,19 @@
+name: Ask about a custom video
+description: A coding or product explainer made for you, from $95 for a Short of up to 60 seconds
+title: "Custom video: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a question, not an order: nothing is owed until we agree on the script, price and date.
+        **This page is public.** Don't post private details, email addresses or anything confidential.
+  - type: textarea
+    id: topic
+    attributes: { label: What should the video explain, and to whom? }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: A public link to your docs or product, if there is one }
+  - type: input
+    id: when
+    attributes: { label: When do you need it? }

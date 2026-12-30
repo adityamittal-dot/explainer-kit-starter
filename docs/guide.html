@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explainer Kit guide</title>
+<style>
+:root{--bg:#fbfaf7;--ink:#1b1a18;--mute:#6a655d;--line:#e2ddd2;--accent:#0b6e67;--code:#f0ede5}
+@media(prefers-color-scheme:dark){:root{--bg:#121416;--ink:#e9e7e2;--mute:#9b978f;--line:#2c3033;--accent:#5cc9bd;--code:#1d2124}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:44rem;margin:0 auto;padding:3rem 1.25rem 6rem}h1{font-size:2.2rem;line-height:1.15;margin:0 0 .5rem}h2{font-size:1.45rem;margin:3rem 0 .6rem;padding-top:1.2rem;border-top:1px solid var(--line)}h3{font-size:1.08rem;margin:1.6rem 0 .3rem}
+a{color:var(--accent)}.lead{color:var(--mute);font-size:1.12rem}pre,code{font:14.5px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--code);border-radius:6px}code{padding:.12em .35em}pre{padding:.9rem 1rem;overflow-x:auto}pre code{padding:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:.95rem}td,th{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid var(--line);vertical-align:top}li{margin:.3rem 0}nav a{margin-right:1rem;white-space:nowrap}.note{border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem}
+</style></head><body><main>
+<h1>Make your first video</h1>
+<p class="lead">You write a text file. The kit records the voice, draws the animation, adds captions and sound, and gives you an MP4.</p>
+<nav><a href="#setup">Set up</a><a href="#first">First video</a><a href="#own">Your own script</a><a href="#look">Colours and voice</a><a href="#rights">Rights</a><a href="#trouble">Problems</a></nav>
+
+<h2 id="setup">1. Set up</h2>
+<p>You'll use a terminal, but only to paste commands. You need about 6 GB of free disk space, and 8 GB of memory or more. A graphics card isn't needed.</p>
+<h3>Option A: Docker (same steps on every computer)</h3>
+<p>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a>, open a terminal in the kit's folder, and run:</p>
+<pre><code>docker build -t explainer-kit .</code></pre>
+<p>Then put this in front of every command in the guide, instead of <code>python kit.py</code>:</p>
+<pre><code># Mac and Linux
+docker run --rm -v "$PWD:/kit" -v /kit/render/node_modules -v kit-voice:/root/.cache explainer-kit
+
+# Windows PowerShell
+docker run --rm -v "${PWD}:/kit" -v /kit/render/node_modules -v kit-voice:/root/.cache explainer-kit</code></pre>
+<p>For example, <code>… explainer-kit doctor</code>.</p>
+<h3>Option B: install it directly (renders faster)</h3>
+<table>
+<tr><th>Mac</th><td><code>brew install python@3.12 node ffmpeg espeak-ng</code></td></tr>
+<tr><th>Ubuntu, Debian</th><td><code>sudo apt install python3 python3-venv nodejs npm ffmpeg espeak-ng</code></td></tr>
+<tr><th>Windows</th><td>Install <a href="https://www.python.org/downloads/">Python 3.12</a>, <a href="https://nodejs.org">Node.js</a>, <a href="https://www.gyan.dev/ffmpeg/builds/">FFmpeg</a> and <a href="https://github.com/espeak-ng/espeak-ng/releases">eSpeak NG</a>. If this is new to you, Docker is easier.</td></tr>
+</table>
+<p>Then, in the kit's folder:</p>
+<pre><code>python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cd render
+npm ci
+cd ..
+python kit.py doctor</code></pre>
+<p><code>doctor</code> lists anything that's still missing and how to get it. The voice needs Python 3.10, 3.11 or 3.12.</p>
+
+<h2 id="first">2. Render an example</h2>
+<pre><code>python kit.py make examples/compound-interest.json --draft</code></pre>
+<p>A draft is half size and quick to check. The first run also downloads the voice (about 330 MB) and a music track. When it finishes, open <code>output/compound-interest/draft.mp4</code>.</p>
+<p>Happy with it? Run the same command without <code>--draft</code> for the full-size <code>final.mp4</code>. In the same folder, <code>meta.json</code> has the title, description and credits to paste into YouTube.</p>
+
+<h2 id="own">3. Write your own</h2>
+<pre><code>python kit.py new "Why the sky is blue"
+python kit.py check scripts/why-the-sky-is-blue.json</code></pre>
+<p>Open the new file in any text editor. A video is a list of lines, and each line has three parts:</p>
+<pre><code>{ "text": "The terminal sends it to the shop's bank.",
+  "scene": "net",
+  "do": ["packet: terminal -> acquirer label=request @word=sends"] }</code></pre>
+<ul><li><b>text</b> is what the narrator says.</li><li><b>scene</b> is the picture on screen.</li><li><b>do</b> is what moves, and when. <code>@word=sends</code> means "as the voice says <i>sends</i>".</li></ul>
+<h3>Scenes</h3>
+<table>
+<tr><th>title</th><td>Big words. Fields: <code>text</code>, <code>sub</code></td></tr>
+<tr><th>steps</th><td>A list that builds up, 5 steps at most. Field: <code>title</code></td></tr>
+<tr><th>table</th><td>Rows that appear one by one, 6 at most. Field: <code>columns</code></td></tr>
+<tr><th>chart</th><td>Bars that grow, 6 at most. Fields: <code>columns</code>, <code>style</code> (<code>bars</code> or <code>line</code>)</td></tr>
+<tr><th>code</th><td>Code or any text file, about 15 lines. Fields: <code>lang</code>, <code>source</code></td></tr>
+
+</table>
+<h3>Movements you'll use most</h3>
+<table>
+<tr><td><code>title: The *key* idea</code></td><td>Title bar; the starred word gets the accent colour</td></tr>
+<tr><td><code>step: text</code></td><td>Next step in a steps scene</td></tr>
+<tr><td><code>row: a | b</code></td><td>Next row in a table, or the next bar in a chart (a label, then a number)</td></tr>
+<tr><td><code>highlight: row2</code>, <code>highlight: L3</code></td><td>Spotlight a table row or a code line</td></tr>
+<tr><td><code>focus: all</code></td><td>End the spotlight</td></tr>
+<tr><td><code>badge: text</code></td><td>Small pill near the top, two at most</td></tr>
+<tr><td><code>label: text</code></td><td>Caption under the picture</td></tr>
+<tr><td><code>mark: word</code></td><td>Highlighter pen</td></tr>
+
+</table>
+
+<h3>Check one frame without rendering everything</h3>
+<pre><code>python kit.py frame scripts/why-the-sky-is-blue.json 12.5</code></pre>
+<h3>What makes people keep watching</h3>
+<ul><li>Open with the surprising part. No greeting.</li><li>One idea per line, and one movement per idea.</li><li>Keep something moving. The checker stops you if a Short stands still for more than 3.5 seconds.</li><li>End on the one thing worth remembering.</li></ul>
+
+<h2 id="look">4. Your colours, name and voice</h2>
+<p>Open <code>channel.json</code> and set <code>name</code>, <code>theme</code> and <code>voice</code>.</p>
+<ul><li><b>Theme:</b> change the colours in <code>themes/midnight.json</code>.</li>
+<li><b>Voices:</b> <code>python kit.py voices</code> lists 16 English voices.</li>
+<li><b>Mispronounced word?</b> Add it to <code>pronounce.json</code>, spelled the way it sounds.</li>
+<li><b>Your own music:</b> put MP3 files in <code>music/focus/</code>, <code>music/drive/</code> or <code>music/tension/</code>.</li></ul>
+
+
+
+<h2 id="rights">What you're allowed to do</h2>
+<ul><li>Your videos are yours, and you can earn money from them. You can also make them for clients.</li>
+<li>Keep the music credit in the description. The kit writes it for you.</li>
+<li>Remotion, the animation engine, is free for individuals and organizations of up to 3 people. <a href="https://www.remotion.dev/docs/license">Larger organizations need a licence from Remotion.</a></li>
+<li>Don't resell or share the kit. The details are in <code>LICENSE.txt</code>.</li></ul>
+<h2>What the full kit adds</h2><ul><li>Long videos with chapters and thumbnails</li><li>Five more scenes: networks, sequences, waves, browsers and terminals</li><li>Your own channel name on screen, and six themes</li><li>YouTube uploads, scheduling and autopilot</li><li>Commands that let Claude Code research and write scripts</li></ul>
+
+<h2 id="trouble">When something goes wrong</h2>
+<table>
+<tr><th>A tool is missing</th><td>Run <code>python kit.py doctor</code>.</td></tr>
+<tr><th>The computer runs out of memory</th><td>Add <code>--jobs 2</code>.</td></tr>
+<tr><th>"No matching distribution" from pip</th><td>Your Python is too new. Use 3.12, or Docker.</td></tr>
+<tr><th>A word sounds wrong</th><td>Add it to <code>pronounce.json</code>.</td></tr>
+<tr><th>Something moves at the wrong time</th><td>The <code>@word=</code> has to match a word in that line, including its comma or full stop.</td></tr>
+<tr><th>Text doesn't fit</th><td>Use fewer words, or split the scene in two.</td></tr>
+</table>
+</main></body></html>

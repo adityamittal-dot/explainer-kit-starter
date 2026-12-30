@@ -1,0 +1,57 @@
+name: test
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  docker:  # the Docker steps from the guide, word for word
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t explainer-kit .
+      - run: docker run --rm -v "$PWD:/kit" -v /kit/render/node_modules -v kit-voice:/root/.cache explainer-kit doctor
+      - run: docker run --rm -v "$PWD:/kit" -v /kit/render/node_modules -v kit-voice:/root/.cache explainer-kit make examples/sql-null-trap.json --draft
+      - run: test -s output/sql-null-trap/draft.mp4
+  direct:  # the direct install from the guide
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, macos-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    env: { PYTHONUTF8: "0" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg espeak-ng
+      - if: runner.os == 'Windows'
+        run: choco install -y --no-progress ffmpeg espeak-ng && echo "C:\Program Files\eSpeak NG" >> "$GITHUB_PATH"
+      - run: pip install -r requirements.txt && cd render && npm ci
+      - run: python kit.py doctor
+      - run: python kit.py new "My first video" && python kit.py check examples/*.json
+      - if: runner.os != 'Linux'
+        run: python kit.py make examples/sql-null-trap.json --draft
+      - if: runner.os == 'Linux'
+        run: |
+          for v in sql-null-trap compound-interest; do python kit.py make examples/$v.json; done
+          mkdir site-out; cp output/*/final.mp4 site-out/ 2>/dev/null || true; rm -f site-out/final.mp4
+          for v in sql-null-trap compound-interest; do
+            ffmpeg -v error -y -i output/$v/final.mp4 -vf scale=720:-2 -crf 24 -c:a copy -movflags +faststart site-out/$v.mp4
+            cp output/$v/meta.json site-out/$v.json; cp output/$v/captions.srt site-out/$v.srt
+            ffmpeg -hide_banner -i output/$v/final.mp4 -af ebur128 -f null - 2>&1 | tail -12
+          done
+          ffmpeg -v error -y -ss 3 -t 9 -i output/sql-null-trap/final.mp4 -vf "fps=10,scale=270:-1,split[a][b];[a]palettegen=96[p];[b][p]paletteuse" site-out/sql-null-trap.gif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          path: |
+            site-out/
+            output/*/draft.mp4
+          retention-days: 14

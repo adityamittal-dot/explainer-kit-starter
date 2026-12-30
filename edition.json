@@ -1,0 +1,12 @@
+{
+  "edition": "starter",
+  "shorts_only": true,
+  "scenes": [
+    "title",
+    "steps",
+    "table",
+    "chart",
+    "code"
+  ],
+  "wordmark": "MADE WITH EXPLAINER KIT"
+}
