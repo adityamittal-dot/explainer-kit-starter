@@ -32,7 +32,8 @@ docker run --rm -v "$PWD:/kit" -v /kit/render/node_modules -v kit-voice:/root/.c
 ```
 
 The video lands in `output/sql-null-trap/`. For Windows, or to install without Docker, open `docs/guide.html`.
-You need about 6 GB of disk space and 8 GB of memory. No graphics card.
+You need about 6 GB of disk space and 8 GB of memory. No graphics card. The [tests](https://github.com/adityamittal-dot/explainer-kit-starter/actions/workflows/test.yml)
+set it up and render a draft on Linux, Mac, Windows and in Docker.
 
 ## What's free and what isn't
 

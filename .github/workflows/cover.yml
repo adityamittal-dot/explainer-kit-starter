@@ -1,0 +1,13 @@
+name: cover
+on:
+  workflow_dispatch:
+  push: { paths: ["site/cover.html", "site/frames/**"] }
+permissions: { contents: read }
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: google-chrome --headless=new --hide-scrollbars --window-size=1280,720 --screenshot=cover.png "file://$PWD/site/cover.html"
+      - uses: actions/upload-artifact@v4
+        with: { name: cover, path: cover.png }

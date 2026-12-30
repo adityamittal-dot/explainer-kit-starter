@@ -1,6 +1,6 @@
 name: test
 on:
-  push: { branches: [main] }
+  push: { branches: [main], paths-ignore: ['README.md', 'site/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/cover.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
